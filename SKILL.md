@@ -203,8 +203,8 @@ and reopen it with `Presentation(output_path)`. Check:
 - image paths, hyperlinks, and metadata;
 - no empty required placeholders or missing text frames.
 
-If the repository provides `scripts/pptx_validate.py`, run it and treat errors
-as blockers. Otherwise write a small deterministic read-back check with
+If a repository-provided validator is available, run it and treat errors as
+blockers. Otherwise write a small deterministic read-back check with
 `python-pptx` rather than trusting that `prs.save()` succeeded.
 
 ### 7. Render and inspect visually
