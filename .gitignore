@@ -11,5 +11,9 @@ artifacts/
 .env
 .env.*
 !.env.example
+# The showcase examples are tracked on purpose (README embeds the rendered
+# slides and the .pptx as a working sample).
+!examples/
+!examples/**
 reports/_working/
 reports/_raw/

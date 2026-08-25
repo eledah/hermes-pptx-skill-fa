@@ -49,6 +49,31 @@ For an existing deck:
 /powerpoint-fa Inspect this PPTX for RTL, font, overflow, chart, and accessibility problems, then produce a corrected copy.
 ```
 
+## Examples
+
+A working showcase deck (Persian, RTL, 16:9) built with this skill, based on the
+Persian Wikipedia article on the Asiatic cheetah (یوزپلنگ آسیایی). The source
+is `build_showcase.py` and the rendered slides are checked in under
+`examples/showcase/`; the finished `.pptx` is also included as a sample.
+
+Title slide (hero):
+
+![یوزپلنگ آسیایی — اسلاید عنوان](examples/showcase/01-title.png)
+
+Every slide doubles as a worked example of one of the skill's capabilities:
+
+| Slide | Use case |
+| ----- | -------- |
+| ![01](examples/showcase/01-title.png) | **Title / hero** — dark panel + framed image, RTL Persian title, mixed Persian–Latin runs, source hyperlink |
+| ![02](examples/showcase/02-conservation-status.png) | **Stat cards** — conservation-status numbers, Persian digits, semantic accent colors |
+| ![03](examples/showcase/03-taxonomy-table.png) | **RTL table** — explicit RTL column order, Latin scientific names as LTR runs |
+| ![04](examples/showcase/04-features-rtl.png) | **RTL card list** — accent strip behind text on the RTL-leading (right) side, mixed units |
+| ![05](examples/showcase/05-population-chart.png) | **Column chart** — chart fonts forced to Vazirmatn, highlighted "hope" bar, annotated takeaway |
+| ![06](examples/showcase/06-habitat.png) | **Image + alt text** — framed photo with caption and accessibility description |
+| ![07](examples/showcase/07-threats.png) | **Warning list** — color-coded cards (amber/red) with right-side accents |
+| ![08](examples/showcase/08-conservation-efforts.png) | **Positive list** — green-accented cards, speaker notes on every slide |
+| ![09](examples/showcase/09-sources.png) | **Sources & metadata** — hyperlink, feature badges, core properties |
+
 ## Local development
 
 ```bash
