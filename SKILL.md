@@ -1,0 +1,274 @@
+---
+name: powerpoint-fa
+description: Create Persian RTL .pptx decks with python-pptx.
+version: 0.1.0
+author: Eledah (eledah), Hermes Agent
+license: MIT
+platforms: [linux, macos, windows]
+metadata:
+  hermes:
+    tags: [pptx, powerpoint, persian, farsi, rtl, python-pptx, presentations]
+    category: productivity
+---
+
+# Persian PowerPoint Skill
+
+Create, inspect, edit, and verify Persian-first PowerPoint presentations with
+`python-pptx`. Use this skill for Persian, bilingual, or RTL `.pptx` work. It
+supports a portable public-API workflow and clearly isolates renderer- and
+OOXML-dependent behavior.
+
+This is a `.pptx` skill, not a legacy `.ppt` skill. Convert legacy files before
+working on them. Do not claim that a deck is visually correct without rendering
+and reviewing it when a renderer is available.
+
+## When to Use
+
+Use for:
+
+- creating Persian, Farsi, Arabic-script, bilingual, or mixed RTL/LTR decks;
+- reading slide text, tables, charts, images, notes, layouts, and metadata;
+- editing text, charts, images, backgrounds, hyperlinks, notes, or slide order;
+- generating report, pitch, teaching, proposal, or executive decks;
+- filling a branded template while preserving its layouts and theme;
+- checking Persian directionality, fonts, overflow, contrast, and visual quality.
+
+Do not use this skill for legacy `.ppt` files without conversion, PDF-only
+editing, or pixel-perfect PowerPoint features unsupported by `python-pptx`.
+
+## Prerequisites
+
+Check the environment with `terminal` before writing code:
+
+```bash
+python3 --version
+python3 -c "import pptx; print(pptx.__version__)"
+command -v soffice || true
+command -v pdftoppm || command -v pdftocairo || true
+```
+
+If `python-pptx` is unavailable, create or use a project virtual environment
+and install it. Pin the tested version when reproducibility matters:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/pip install python-pptx==1.0.2
+```
+
+LibreOffice and Poppler are optional but required for the strongest visual QA
+loop. Rendering with LibreOffice is an approximation of PowerPoint, not proof
+of identical output. A Persian-capable font must be installed on the rendering
+machine; naming a font does not embed it in the presentation.
+
+## Quick Reference
+
+```python
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN
+from pptx.enum.lang import MSO_LANGUAGE_ID
+from pptx.util import Inches, Pt
+
+prs = Presentation()
+prs.slide_width = Inches(13.333)
+prs.slide_height = Inches(7.5)
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+box = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(11), Inches(2))
+p = box.text_frame.paragraphs[0]
+p.alignment = PP_ALIGN.RIGHT
+p.text = "عنوان فارسی"
+p._p.get_or_add_pPr().set("rtl", "1")
+run = p.runs[0]
+run.font.name = "Vazirmatn"
+run.font.size = Pt(30)
+run.font.bold = True
+run.font.language_id = MSO_LANGUAGE_ID.FARSI
+run.font.color.rgb = RGBColor(0x15, 0x23, 0x2F)
+prs.save("deck.pptx")
+```
+
+Common public APIs:
+
+- `Presentation()`, `Presentation(path)`, `prs.save(path)`
+- `prs.slides.add_slide(layout)`, `prs.slide_layouts`, `prs.slide_masters`
+- `slide.shapes.add_textbox`, `add_picture`, `add_shape`, `add_table`,
+  `add_chart`, `add_connector`
+- `shape.text_frame`, `TextFrame.paragraphs`, `Paragraph.runs`, `Run.font`
+- `Inches`, `Cm`, `Pt`, `Emu`, `RGBColor`
+- `CategoryChartData`, `XyChartData`, `BubbleChartData`
+- `slide.notes_slide.notes_text_frame`
+- `prs.core_properties`
+
+## Procedure
+
+### 1. Define the deck contract
+
+Before implementation, record:
+
+- audience, purpose, delivery context, duration, and desired action;
+- one central message and one claim-style takeaway per slide;
+- language/script policy: Persian, bilingual, or mixed RTL/LTR;
+- digit policy: Persian, Arabic-Indic, or European digits;
+- approved Persian font and fallback policy;
+- slide size, safe margins, theme colors, and renderer targets;
+- source URLs or citations for factual claims.
+
+Do not begin with arbitrary shapes. Start from the audience message and choose
+a layout that supports it.
+
+### 2. Design the visual system
+
+Use 16:9 unless the user or template requires another size. Define semantic
+tokens for background, primary text, secondary text, accent, positive,
+warning, negative, and categorical data colors. Use a small type scale for
+claim, heading, body, label, source, and footnote roles.
+
+Prefer one dominant idea per slide. Use whitespace, alignment, grouping, and
+contrast to establish hierarchy. Do not shrink text to rescue an overloaded
+slide; shorten, split, or restructure it. Do not encode meaning by color alone.
+Use meaningful titles, simple tables, direct chart labels, and progressive
+disclosure for complex explanations.
+
+### 3. Prepare Persian text
+
+Keep text in logical Unicode order. Never reverse a Persian string or pre-shape
+it into presentation-form glyphs. Preserve meaningful ZWNJ (`U+200C`) and ZWJ
+(`U+200D`). Apply the project's explicit policy for Persian `ی` and `ک`,
+combining marks, punctuation, dates, URLs, and digits.
+
+Separate Persian, English, URLs, numbers, and code-like fragments into runs when
+they need different fonts, languages, emphasis, or directional behavior. Use
+Unicode directional isolates only around genuinely ambiguous fragments; do not
+scatter invisible direction marks through ordinary prose.
+
+For each Persian paragraph:
+
+1. keep logical text order;
+2. set `paragraph.alignment = PP_ALIGN.RIGHT`;
+3. set the DrawingML paragraph `rtl="1"` attribute through a small tested XML
+   helper or the compatible private element API;
+4. set `run.font.language_id = MSO_LANGUAGE_ID.FARSI`;
+5. set an approved Persian-capable font explicitly;
+6. use explicit margins, wrapping, and conservative dimensions.
+
+Alignment is not the same as bidi direction. Language metadata is not a bidi
+switch. `python-pptx` does not itself perform shaping, fallback, or renderer
+layout.
+
+### 4. Build slides with semantic geometry
+
+Keep content, geometry, and styling separate. Use named semantic zones such as
+`title`, `claim`, `evidence`, `chart`, `source`, and `footer`. Mirror visual
+relationships deliberately for RTL: arrows, timelines, process flows, chart
+axes, and comparison columns do not mirror automatically when text becomes RTL.
+
+Prefer explicit textboxes when exact Persian geometry matters. Use placeholders
+when template inheritance, master styling, or accessibility structure is more
+important. Check `shape.has_text_frame` before accessing text and remember that
+blank layouts may have no `slide.shapes.title`.
+
+For body text, prefer short phrases and labels over paragraphs. Set line
+spacing, paragraph spacing, margins, and text-frame height explicitly. Treat
+`fit_text()` and automatic sizing as fallback tools, not as a Persian layout
+strategy.
+
+### 5. Add data, tables, notes, and sources
+
+Choose a chart for the question: bars/columns for comparisons, lines for
+trends, scatter for relationships, and pie only for a small part-to-whole
+composition. Keep underlying chart values numeric; format displayed labels
+separately. State the chart's conclusion in its title or annotation.
+
+Treat RTL tables as two separate problems: RTL paragraph text and visual/logical
+column order. Choose and document whether columns are preserved logically or
+mirrored visually. Test headers, totals, merged cells, numeric columns, borders,
+and long wrapped text.
+
+Use `slide.notes_slide.notes_text_frame` for speaking cues, source details,
+alt-text drafts, and content that should not clutter the slide. Add meaningful
+alt text and titles where the target PowerPoint/OOXML workflow supports them.
+
+### 6. Validate structurally
+
+After every create or edit operation, save to a new output path when possible
+and reopen it with `Presentation(output_path)`. Check:
+
+- intended slide count, order, layouts, and slide size;
+- all required titles, claims, labels, sources, and notes;
+- Persian text round-trip, ZWNJ/ZWJ, digit, and mixed-script integrity;
+- `PP_ALIGN.RIGHT` and tested `rtl="1"` on Persian paragraphs;
+- approved fonts and `FARSI` language metadata;
+- table logical order and chart categories/series/values;
+- image paths, hyperlinks, and metadata;
+- no empty required placeholders or missing text frames.
+
+If the repository provides `scripts/pptx_validate.py`, run it and treat errors
+as blockers. Otherwise write a small deterministic read-back check with
+`python-pptx` rather than trusting that `prs.save()` succeeded.
+
+### 7. Render and inspect visually
+
+When `soffice` and Poppler are available:
+
+```bash
+mkdir -p render
+soffice --headless --convert-to pdf --outdir render deck.pptx
+pdftoppm -png render/deck.pdf render/slide
+```
+
+Review every rendered slide with `vision_analyze` when available. Look for
+clipped or overlapping objects, incorrect RTL order, broken shaping or marks,
+font substitution, bad line breaks, unreadable contrast, dense text, chart
+labels, table columns, and inconsistent margins. When rendering tools are
+missing, report that limitation and complete structural validation instead;
+do not claim visual verification.
+
+## Capability Boundaries
+
+`python-pptx` supports presentations, slides, layouts, masters, placeholders,
+text, images, shapes, tables, common charts, notes, backgrounds, hyperlinks,
+and core properties. It does not provide complete public APIs for paragraph
+bidi, Kashida, OpenType shaping, arbitrary theme/master XML, comments,
+animations, transitions, SmartArt, slide deletion/reordering/duplication, or
+cross-presentation slide copying. Some operations require narrowly scoped
+OOXML edits and post-save tests. Chart updates generally replace the dataset;
+they are not cell-level workbook edits.
+
+Unsupported Open XML parts may survive a load/save round trip, but preservation
+does not mean they are safe to understand or edit. Media and OLE behavior is
+client-dependent. LibreOffice is useful for Linux regression rendering but is
+not pixel-identical to Microsoft PowerPoint.
+
+## Pitfalls
+
+- Do not manually reverse Persian text or pre-shape Arabic-script glyphs.
+- Right alignment alone does not establish RTL paragraph direction.
+- Font names are not font embedding; fallback changes metrics and wrapping.
+- RTL text does not automatically mirror geometry, tables, or charts.
+- Do not assume Persian bullets, indents, chart axes, or legends behave like
+  ordinary textboxes; test each object type.
+- Do not use arbitrary XML patches. Keep them namespace-qualified, minimal,
+  version-aware, and covered by regression fixtures.
+- Do not copy slides between decks by cloning XML without relationship tests.
+- Do not trust an outline check as a substitute for rendered visual review.
+- Do not silently normalize identifiers, URLs, code, or user-provided tokens.
+- Do not claim PowerPoint-equivalent output from a successful LibreOffice render.
+
+## Verification
+
+A production-ready deck has:
+
+1. a documented audience, message, language, font, digit, and renderer contract;
+2. a successful package save/reopen round trip;
+3. passing semantic, Unicode, RTL XML, font, table, and chart checks;
+4. a meaningful title and intended reading order on every slide;
+5. contrast and non-color-cue checks;
+6. rendered inspection of every slide when a renderer is available;
+7. an honest final report listing renderer, installed fonts, warnings, and
+   unsupported features.
+
+For detailed API, RTL, design, OOXML, schema, and visual-QA material, use the
+reference files shipped alongside this skill when they are added to the
+repository. Keep those references one level below this file and load only the
+one needed for the current task.
