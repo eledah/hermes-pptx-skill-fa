@@ -221,6 +221,17 @@ Every generated deck should pass:
 - Microsoft accessibility guidance: https://support.microsoft.com/en-us/accessibility/powerpoint/make-your-powerpoint-presentations-accessible-to-people-with-disabilities
 - python-pptx source repository: https://github.com/scanny/python-pptx
 
+## Additional python-pptx study findings
+
+The focused API study confirms several implementation priorities for version 1.0.2:
+
+- Geometry is left/top-based and should be expressed with `Inches`, `Cm`, and `Pt`; a Persian layout abstraction should mirror semantic zones rather than asking callers to manually reverse every coordinate.
+- There is no complete first-class API for paragraph direction, bidi, Kashida, language metadata, or OpenType shaping controls.
+- RTL-related OOXML may involve paragraph properties and script/font slots such as `pPr`, `a:rtl`, `a:latin`, and `a:cs`; these should be isolated behind namespace-qualified helpers and treated as version-sensitive.
+- `fit_text()` and automatic measurement should not be trusted as the primary Persian layout strategy. Prefer conservative dimensions, explicit line spacing, and content-density checks.
+- Charts, tables, and placeholders need separate RTL fixtures because their directionality behavior can differ from ordinary textboxes.
+- Explicit textboxes are often preferable to arbitrary placeholders when precise Persian geometry and directionality matter, while placeholders remain valuable for template inheritance and accessibility.
+
 ## Research note
 
 Some details—especially exact bidi OOXML placement and PowerPoint-versus-LibreOffice rendering behavior—must be validated against fixture files in the implementation phase rather than inferred from the high-level python-pptx API documentation. The implementation should treat those as test-backed compatibility layers, not assumptions.
