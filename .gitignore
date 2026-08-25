@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.DS_Store
+render/
+artifacts/
+*.pptx
+*.pdf
+*.png
+.env
+.env.*
+!.env.example
+reports/_working/
+reports/_raw/
