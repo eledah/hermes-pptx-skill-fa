@@ -221,6 +221,40 @@ Every generated deck should pass:
 - Microsoft accessibility guidance: https://support.microsoft.com/en-us/accessibility/powerpoint/make-your-powerpoint-presentations-accessible-to-people-with-disabilities
 - python-pptx source repository: https://github.com/scanny/python-pptx
 
+## Expanded subagent findings
+
+The four-agent review adds the following details to the initial baseline.
+
+### Public API coverage
+
+The implementation should document and exercise these API families: `Presentation()`/`Presentation(path)`, `prs.slides`, `prs.slide_layouts`, `prs.slide_masters`, `prs.slide_width`, `prs.slide_height`, `prs.core_properties`, `prs.notes_master`; slide/layout/placeholder access; text-frame, paragraph, run, font, and language metadata; textboxes, shapes, pictures, tables, connectors, groups, freeforms, movies, and OLE objects; chart data models and chart/plot/axis/series formatting; backgrounds, hyperlinks, notes, and core properties.
+
+This capability matrix is important because python-pptx can preserve many unsupported Open XML parts while loading and saving them, but preservation does not mean those parts are safely understandable or editable.
+
+### Confirmed public-API gaps
+
+The skill should explicitly mark these as XML-level, unsupported, or client-dependent rather than implying they are ordinary python-pptx operations: deleting, reordering, or duplicating slides; copying slides between presentations; editing comments; authoring animations, transitions, timings, SmartArt, sections, arbitrary theme/master XML, advanced presentation settings, and changing chart type after creation. Chart updates are generally dataset replacement through `Chart.replace_data()`, not cell-level workbook editing.
+
+Media and OLE support exist but depend heavily on correct package parts and the consuming Office client. Graphic-frame rotation, shadows, and other advanced formatting have limited public support.
+
+### Persian/RTL implementation contract
+
+Persian content must remain in logical Unicode order. Never manually reverse strings or pre-shape them into presentation-form glyphs. Preserve ZWNJ (`U+200C`) and ZWJ (`U+200D`) deliberately, use Persian code points such as `ی` and `ک` according to the chosen normalization policy, and test combining marks and punctuation-heavy mixed-script strings.
+
+For Persian paragraphs, combine `PP_ALIGN.RIGHT` with a tested DrawingML paragraph bidi patch (`a:pPr rtl="1"`). Alignment is not equivalent to direction. Keep Persian, Latin, URLs, numbers, and code-like fragments in separate runs when their font, language, emphasis, or directional behavior differs. Use directional isolates only for genuinely ambiguous fragments; do not scatter invisible marks throughout normal prose.
+
+`MSO_LANGUAGE_ID.FARSI` is useful language/proofing metadata but is not a bidi switch and does not guarantee a font. Persian font declarations may need both `a:cs` and `a:latin` typeface slots. Font names are not embedded automatically, and fallback changes metrics, wrapping, marks, and chart/table geometry.
+
+Tables need an explicit policy for logical versus visual column order. RTL paragraph properties inside a cell do not automatically mirror the table. Charts require independent tests for category order, legend order, tick labels, axis position, data labels, and horizontal-bar direction. Geometry, arrows, timelines, and diagrams do not mirror automatically when text becomes RTL.
+
+### Design and accessibility gates
+
+The skill should require audience, purpose, constraints, delivery context, desired action, and a one-sentence central message before slide generation. Each slide needs one dominant idea and a claim-style title. Use a small semantic palette, test contrast, avoid color-only meaning, and prefer progressive disclosure over dense manuscript slides. Microsoft and WCAG guidance support meaningful titles, alt text, intended reading order, sufficient contrast, readable fonts, whitespace, non-color cues, captions where needed, and simple tables with headers.
+
+### Architecture refinement
+
+Keep `SKILL.md` concise and procedural; put API, RTL, design, schema, template, OOXML, accessibility, and visual-QA detail into references. Add a tested `pptx_validate.py`, a Persian RTL adapter, manifest generation, realistic mixed-script fixtures, unit/integration tests, and CI. Use deterministic UTF-8 output and `pathlib`. Make mutating operations read-back verifiable and make renderer-based checks a release gate when available, without claiming PowerPoint-equivalent output from LibreOffice.
+
 ## Additional python-pptx study findings
 
 The focused API study confirms several implementation priorities for version 1.0.2:
