@@ -85,7 +85,26 @@ run.font.size = Pt(30)
 run.font.bold = True
 run.font.language_id = MSO_LANGUAGE_ID.FARSI
 run.font.color.rgb = RGBColor(0x15, 0x23, 0x2F)
+set_persian_font(run, "Vazirmatn")  # sets latin + ea + cs so Persian truly renders
 prs.save("deck.pptx")
+```
+
+Note: `run.font.name` alone only sets the `a:latin` typeface. To make Persian
+glyphs render in the chosen font, also set the east-asian and complex-script
+typefaces on the run's `rPr`:
+
+```python
+from pptx.oxml.ns import qn
+
+def set_persian_font(run, name):
+    run.font.name = name  # a:latin
+    rPr = run._r.get_or_add_rPr()
+    for tag in ("a:ea", "a:cs"):
+        el = rPr.find(qn(tag))
+        if el is None:
+            el = rPr.makeelement(qn(tag), {})
+            rPr.append(el)
+        el.set("typeface", name)
 ```
 
 Common public APIs:
@@ -149,7 +168,10 @@ For each Persian paragraph:
 3. set the DrawingML paragraph `rtl="1"` attribute through a small tested XML
    helper or the compatible private element API;
 4. set `run.font.language_id = MSO_LANGUAGE_ID.FARSI`;
-5. set an approved Persian-capable font explicitly;
+5. set an approved Persian-capable font explicitly — for every run use the
+   `set_persian_font(run, name)` helper above (sets `a:latin`, `a:ea`, and
+   `a:cs`), because `run.font.name` alone leaves Persian glyphs in the default
+   complex-script font;
 6. use explicit margins, wrapping, and conservative dimensions.
 
 Alignment is not the same as bidi direction. Language metadata is not a bidi
@@ -249,7 +271,7 @@ not pixel-identical to Microsoft PowerPoint.
   through the complex-script (`a:cs`) typeface, so if you only set the latin
   font the Persian text silently falls back to a default font. Set `a:ea` and
   `a:cs` typefaces explicitly on the run's `rPr` so Persian actually renders in
-  the chosen font (e.g. Vazirmatn), not just the Latin/digits.
+  the chosen font (e.g. Vazirmatn), not just the Latin/digits:
 - RTL text does not automatically mirror geometry, tables, or charts.
 - Do not assume Persian bullets, indents, chart axes, or legends behave like
   ordinary textboxes; test each object type.
