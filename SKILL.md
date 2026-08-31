@@ -245,9 +245,32 @@ not pixel-identical to Microsoft PowerPoint.
 - Do not manually reverse Persian text or pre-shape Arabic-script glyphs.
 - Right alignment alone does not establish RTL paragraph direction.
 - Font names are not font embedding; fallback changes metrics and wrapping.
+- `run.font.name` only sets the `a:latin` typeface. Persian/Arabic glyphs render
+  through the complex-script (`a:cs`) typeface, so if you only set the latin
+  font the Persian text silently falls back to a default font. Set `a:ea` and
+  `a:cs` typefaces explicitly on the run's `rPr` so Persian actually renders in
+  the chosen font (e.g. Vazirmatn), not just the Latin/digits.
 - RTL text does not automatically mirror geometry, tables, or charts.
 - Do not assume Persian bullets, indents, chart axes, or legends behave like
   ordinary textboxes; test each object type.
+- LibreOffice ignores the `a:tblPr` `rtl="1"` attribute when rendering tables,
+  so a table that relies on it for column order renders in LTR order. For a
+  visual RTL table, place the columns explicitly (right-most column = the
+  RTL-leading column) instead of depending on the table-level rtl attribute.
+- Charts carry their own default theme font and do NOT inherit the deck's
+  font, so Persian chart titles/axis labels/tick labels render in a fallback
+  font unless you set it. Force the font on the chart XML by setting
+  `typeface` on every `a:latin`/`a:ea`/`a:cs` node and injecting them into
+  every `a:defRPr`/`a:endParaRPr` in `chart._chartSpace`.
+- Decorative accent bars/strips/shapes must be added to the slide BEFORE the
+  text box so the color sits behind the text, and placed on the RTL-leading
+  (right) side — a bar left detached from right-aligned Persian text looks
+  like it is "in front" and on the wrong side.
+- Corner footer anchors: a footer element only hugs the slide edge if its BOX is sized/positioned to end AT that edge — setting text alignment alone is not enough. Right-aligning a Persian brand line inside a WIDE mid-slide box (e.g. L0.5" W9.0" on a 13.33" slide) pushes the text to the box's right edge (~9.5"), so the brand floats toward the CENTER of the footer instead of the corner. For a left-corner brand use a NARROW right-aligned box sitting at the left edge (e.g. L0.5" W2.2" → text ends ~2.7"); for a right-corner page number use a NARROW right-aligned box at the right edge (e.g. L12.8" W0.3" → digit ends ~13.1"; widen to ~0.4" for two-digit numbers). Verify each footer element lands in its corner after rendering — never trust that "alignment set" equals "at the edge".
+- For stacked card/list layouts, budget the vertical space explicitly: compute
+  card height, gap, and start so the last card ends above the footer
+  (e.g. y < ~7.06" on a 7.5" slide) — the last item silently collides with the
+  footer otherwise.
 - Do not use arbitrary XML patches. Keep them namespace-qualified, minimal,
   version-aware, and covered by regression fixtures.
 - Do not copy slides between decks by cloning XML without relationship tests.
