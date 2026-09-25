@@ -113,6 +113,31 @@ Supported workflows include:
 
 The project is currently at the initial skill-authoring stage. Helper scripts, reference files, fixtures, and automated tests will be added incrementally.
 
+## Methodology port (consulting-pptx-skill)
+
+The consulting workflow is ported from
+[`carnot-tech/consulting-pptx-skill`](https://github.com/carnot-tech/consulting-pptx-skill)
+(MIT) and RTL-mirrored for Persian decks:
+
+```bash
+.venv/bin/python scripts/pptx_new_fa.py --list
+.venv/bin/python scripts/pptx_new_fa.py --parts cover,map,axis,chart,decision,back --title "نام سند" -o mydeck.pptx
+.venv/bin/python scripts/check_deck_fa.py mydeck.pptx     # FAIL 0 to ship
+.venv/bin/python scripts/check_layout_fa.py mydeck.pptx   # geometry audit
+.venv/bin/python -m pytest -q
+```
+
+| Path | Content |
+|---|---|
+| `references/slide-rules-fa.md` | Rule canon (wins on conflict). Read before building. |
+| `references/archetype-catalog-fa.md` | Pattern catalog (idea book, not target). |
+| `references/ai-smell-fa.md` | Persian AI-tic lexicon + 30-second self-check. |
+| `references/content-review-fa.md` | Blind fresh-eye prompt + adopt/reject/hold table. |
+| `scripts/check_deck_fa.py` | Mechanical gate: titles, placeholders, counts, tables, RTL, AI-smell. |
+| `scripts/check_layout_fa.py` | Static geometry audit (no Node needed). |
+| `scripts/pptx_new_fa.py` | Pattern draft assembler. |
+| `scripts/fa_helpers.py` | Theme tokens + RTL primitives. |
+
 ## Sources
 
 - Hermes skills documentation: https://hermes-agent.nousresearch.com/docs/user-guide/features/skills
@@ -123,6 +148,7 @@ The project is currently at the initial skill-authoring stage. Helper scripts, r
 - Anthropic skill authoring best practices: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - python-pptx documentation: https://python-pptx.readthedocs.io/en/latest/
 - python-pptx repository: https://github.com/scanny/python-pptx
+- consulting-pptx-skill (methodology source, MIT): https://github.com/carnot-tech/consulting-pptx-skill
 - Microsoft PowerPoint accessibility guidance: https://support.microsoft.com/en-us/accessibility/powerpoint/make-your-powerpoint-presentations-accessible-to-people-with-disabilities
 
 ## License

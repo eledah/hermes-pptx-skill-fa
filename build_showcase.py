@@ -86,11 +86,13 @@ def add_textbox(slide, x, y, w, h, anchor=MSO_ANCHOR.TOP):
 
 def add_para(tf, runs, align=PP_ALIGN.RIGHT, rtl=True, space_after=6,
              space_before=0, line=None, first=False, size=None, bold=None,
-             color=None):
+             color=None, bullet=None):
     """runs: list of (text, dict-overrides) OR a plain string.
 
     size/bold/color given here are defaults applied to every run; per-run
-    overrides in the dict win.
+    overrides in the dict win. bullet=True uses a real buChar marker
+    (slide-rules-fa §7.3) instead of typed "• " text; bullet=False clears
+    to buNone for single-statement blocks.
     """
     if isinstance(runs, str):
         runs = [(runs, {})]
@@ -100,9 +102,21 @@ def add_para(tf, runs, align=PP_ALIGN.RIGHT, rtl=True, space_after=6,
     p.space_before = Pt(space_before)
     if line is not None:
         p.line_spacing = line
+    pPr = p._p.get_or_add_pPr()
     if rtl:
-        pPr = p._p.get_or_add_pPr()
         pPr.set("rtl", "1")
+    if bullet is True:
+        for tag in ("a:buChar", "a:buAutoNum", "a:buBlip", "a:buNone"):
+            el = pPr.find(qn(tag))
+            if el is not None:
+                pPr.remove(el)
+        pPr.append(pPr.makeelement(qn("a:buChar"), {"char": "•"}))
+    elif bullet is False:
+        for tag in ("a:buChar", "a:buAutoNum", "a:buBlip", "a:buNone"):
+            el = pPr.find(qn(tag))
+            if el is not None:
+                pPr.remove(el)
+        pPr.append(pPr.makeelement(qn("a:buNone"), {}))
     for text, ov in runs:
         r = p.add_run()
         r.text = text
@@ -432,7 +446,7 @@ add_para(tf, "مناطق حفاظت‌شدهٔ کلیدی", size=15, bold=True, 
 for area in ("پارک ملی توران و میاندشت (سمنان)",
              "پناهگاه حیات وحش نایبندان و دره‌انجیر",
              "پارک ملی کویر و کوه بافق (یزد)"):
-    add_para(tf, "• " + area, size=14, color=INK, space_after=5)
+    add_para(tf, area, size=14, color=INK, space_after=5, bullet=True)
 
 pic = s.shapes.add_picture("assets/cubs.jpg", Inches(8.25), Inches(1.8), width=Inches(4.5))
 add_image_alt(pic, "توله‌های یوز", "توله‌های یوز در قفس، احتمالاً برای فروش")

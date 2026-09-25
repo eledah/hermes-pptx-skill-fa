@@ -136,6 +136,16 @@ Before implementation, record:
 Do not begin with arbitrary shapes. Start from the audience message and choose
 a layout that supports it.
 
+Follow Define-before-Produce (canon: `references/slide-rules-fa.md` §0):
+storyline first (one line per future slide, reading as one speech), then
+pattern choice per line from `references/archetype-catalog-fa.md` (patterns
+are an idea book, never a target — discard on misfit), then fact/format
+check, AI-tic pass (`references/ai-smell-fa.md`), and blind fresh-eye
+review (`references/content-review-fa.md`). For drafts, assemble with
+`python3 scripts/pptx_new_fa.py --parts cover,map,axis,chart,decision,back
+--title "نام سند" -o mydeck.pptx` (`--list` shows pattern IDs), then replace
+every placeholder with the real storyline — zero placeholders survive.
+
 ### 2. Design the visual system
 
 Use 16:9 unless the user or template requires another size. Define semantic
@@ -229,6 +239,22 @@ If a repository-provided validator is available, run it and treat errors as
 blockers. Otherwise write a small deterministic read-back check with
 `python-pptx` rather than trusting that `prs.save()` succeeded.
 
+Mandatory gate — mechanical check FAIL 0 before delivery:
+
+```bash
+python3 scripts/check_deck_fa.py deck.pptx        # titles, placeholders,
+                                                  # counts, tables, RTL, AI-smell
+python3 scripts/check_layout_fa.py deck.pptx      # footer overlap / overflow
+```
+
+`check_deck_fa.py` prints the title list: read it top to bottom and confirm
+one story. `check_layout_fa.py` ports the `consulting-pptx-skill`
+`check_layout.mjs` taxonomy (footer/body overlap, right/bottom overflow)
+to static `python-pptx` geometry with no extra dependencies. Large
+`roundRect` is WARN by default (`--strict` promotes to FAIL); typed `•`
+bullets in run text are FAIL (use `buChar` via `set_bullet()` in
+`scripts/fa_helpers.py`, `buNone` for single-statement blocks).
+
 ### 7. Render and inspect visually
 
 When `soffice` and Poppler are available:
@@ -245,6 +271,14 @@ font substitution, bad line breaks, unreadable contrast, dense text, chart
 labels, table columns, and inconsistent margins. When rendering tools are
 missing, report that limitation and complete structural validation instead;
 do not claim visual verification.
+
+Then run the blind fresh-eye review (`references/content-review-fa.md`):
+a second agent with the method hidden reads the deck file, findings go into
+an adopt/reject/hold triage table, adopted fixes land, and both mechanical
+checks re-run. One rally = mechanical → eye-QA → fresh-eye → fixes →
+re-check. **Stop after 1 rally, show product + table, and ask before rally
+2. Never self-run rally 2+ unasked.** Agree scope up front: speed
+(mechanical + self-eye only) / standard (1 rally) / quality (N rallies).
 
 ## Capability Boundaries
 
@@ -315,6 +349,23 @@ A production-ready deck has:
    unsupported features.
 
 For detailed API, RTL, design, OOXML, schema, and visual-QA material, use the
-reference files shipped alongside this skill when they are added to the
-repository. Keep those references one level below this file and load only the
-one needed for the current task.
+reference files shipped alongside this skill and load only the one needed
+for the current task:
+
+- `references/slide-rules-fa.md` — rule canon (wins on conflict; RTL mirror
+  of `consulting-pptx-skill` slide-rules). **Read before building.**
+- `references/archetype-catalog-fa.md` — pattern catalog (idea book).
+  Read when choosing the showing-how per storyline line.
+- `references/ai-smell-fa.md` — Persian AI-tic lexicon + 30-second
+  self-check. Read at wording polish.
+- `references/content-review-fa.md` — blind fresh-eye prompt + triage
+  table. Read after mechanical FAIL 0, before delivery.
+- `scripts/check_deck_fa.py` — mechanical gate (stdlib + python-pptx).
+- `scripts/check_layout_fa.py` — static geometry audit (no Node needed).
+- `scripts/pptx_new_fa.py` — pattern draft assembler (`--list`).
+- `scripts/fa_helpers.py` — theme tokens + RTL primitives
+  (`set_persian_font`, `set_bullet`, `fw_len`).
+
+Methodology credit: storyline→pattern→adjust→FAIL-0→fresh-eye→render loop,
+triage table, and accumulation practice (adopted feedback appends one rule
+line) are adapted from `carnot-tech/consulting-pptx-skill` (MIT).
