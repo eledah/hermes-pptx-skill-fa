@@ -1,14 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = []
+
 [project]
-name = "hermes-pptx-skill-fa"
+name = "persian-office-skills"
 version = "0.1.0"
-description = "Persian-first Hermes Agent skill for PowerPoint and python-pptx"
+description = "Persian-first Agent Skills for PowerPoint, Word, and Excel"
 requires-python = ">=3.10"
 dependencies = [
   "python-pptx==1.0.2",
+  "python-docx>=1.1,<2",
+  "openpyxl>=3.1,<4",
 ]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["pptx/tests"]

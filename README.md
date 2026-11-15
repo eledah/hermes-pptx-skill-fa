@@ -1,180 +1,131 @@
-# hermes-pptx-skill-fa
+# persian-office-skills
 
-Persian-first Agent Skill for creating, inspecting, editing, and validating PowerPoint presentations with `python-pptx`.
+Four self-contained Agent Skills for generating and editing Persian-first
+PowerPoint, Word, Excel, and interactive HTML presentations. Built for Persian/RTL and bilingual
+work, with logical Unicode text, Persian-capable fonts, mixed-script handling,
+and format-specific layout instructions.
 
-This repository follows the portable Agent Skills folder format and includes a Hermes-compatible `SKILL.md`. The skill adds Persian/RTL workflow guidance on top of the standard PowerPoint operations: logical Unicode order, bidi handling, Persian fonts, mixed Persian/Latin runs, digit policies, RTL tables/charts, design quality, accessibility, and structural/rendered verification.
+| Folder | Skill | Library | Typical work |
+| --- | --- | --- | --- |
+| [`pptx/`](pptx/SKILL.md) | `pptx` | `python-pptx` | Presentations, pitch decks, charts, slide templates |
+| [`docx/`](docx/SKILL.md) | `docx` | `python-docx` | Reports, letters, proposals, structured documents |
+| [`xlsx/`](xlsx/SKILL.md) | `xlsx` | `openpyxl` | Budgets, trackers, formulas, tabular reports |
+| [`html/`](html/SKILL.md) | `html` | HTML, CSS, JavaScript | Offline browser presentations, interactive slides |
 
-## Install in Hermes
+Each folder contains its own `SKILL.md` and can be installed independently.
+There is no root skill that loads all four workflows at once. The Word and
+Excel skills include working generation recipes and do not depend on resources
+outside their folders. The PowerPoint folder retains its builders, references,
+assets, examples, and optional diagnostic tools. The HTML skill includes a
+neutral standalone starter with RTL navigation, tabs, presentation mode,
+mobile reading layout, and print styles. Its instructions generalize reusable
+presentation techniques without copying reference-specific identities or facts.
 
-Install directly from the public GitHub repository:
+## Install
+
+For agents supporting directory-based Agent Skills, install the desired folder
+as a skill, or copy it into the agent's skills directory. For example, for Pi:
 
 ```bash
-hermes skills install https://raw.githubusercontent.com/eledah/hermes-pptx-skill-fa/main/SKILL.md --name powerpoint-fa
+git clone https://github.com/eledah/persian-office-skills.git
+mkdir -p ~/.pi/agent/skills
+cp -R persian-office-skills/{pptx,docx,xlsx,html} ~/.pi/agent/skills/
 ```
 
-The skill uses `python-pptx` for PPTX creation and editing. Install the runtime dependency in the project or environment where you work:
+For Hermes, install the skill entry points:
+
+```bash
+hermes skills install https://raw.githubusercontent.com/eledah/persian-office-skills/main/pptx/SKILL.md --name pptx
+hermes skills install https://raw.githubusercontent.com/eledah/persian-office-skills/main/docx/SKILL.md --name docx
+hermes skills install https://raw.githubusercontent.com/eledah/persian-office-skills/main/xlsx/SKILL.md --name xlsx
+hermes skills install https://raw.githubusercontent.com/eledah/persian-office-skills/main/html/SKILL.md --name html
+```
+
+The PowerPoint skill also uses sibling `scripts/`, `references/`, and `assets/`;
+the HTML skill uses `assets/starter.html`. If an installer downloads only
+`SKILL.md`, copy the entire relevant skill directory into its installed location. Run bundled builders from the
+installed `pptx/` directory so their relative asset paths resolve.
+
+After installation, reload skills or start a new agent session. The old
+`powerpoint-fa` entry point is now `pptx`; remove an old installation if it
+would cause duplicate skill selection.
+
+## Python dependencies
+
+The HTML starter needs no Python packages or build step. For the Office skills,
+install only the library needed, or install all three Python libraries. Use the
+Liara mirror at `https://package-mirror.liara.ir/repository/pypi/`; pip uses its
+`simple/` index endpoint. All four skills specify this mirror for any Python
+packages installed during their workflows.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/pip install python-pptx==1.0.2
+.venv/bin/python -m pip install --index-url https://package-mirror.liara.ir/repository/pypi/simple/ -r requirements.txt
 ```
 
-After installation, start a new Hermes session, or use `/reset` if you want the newly installed skill to appear immediately.
+The project also supports `pip install --index-url https://package-mirror.liara.ir/repository/pypi/simple/ .` for Python dependencies; install the
+skill folders separately as described above. Dependencies do not install fonts
+or Office applications. Install an approved Persian-capable font such as
+Vazirmatn on machines that render or view the output. Font names in files do
+not embed fonts.
 
-Verify installation:
+## Usage
+
+Ask your agent to use the desired skill, for example:
+
+- **pptx:** «یک ارائهٔ فارسی ۱۰ اسلایدی دربارهٔ نقشهٔ راه محصول بساز.»
+- **docx:** «این یادداشت‌ها را به یک گزارش رسمی فارسی با جدول و تیترهای منظم تبدیل کن.»
+- **xlsx:** «یک فایل بودجهٔ فارسی با مبالغ تومانی، فرمول جمع و فیلتر بساز.»
+- **html:** «یک ارائهٔ تعاملی فارسی و آفلاین با فهرست و ناوبری صفحه‌کلید بساز.»
+
+Supply source material, templates, units, calendar requirements, and branding
+when relevant. Each skill instructs the agent to create the file directly;
+mandatory test suites, checker gates, and second-agent reviews are not part
+of the normal generation workflow. Existing PPTX diagnostics remain optional.
+
+Correct instructions reduce common mistakes, but do not prove visual fidelity.
+The agent must not claim rendering, formula calculation, or font availability
+that it did not actually establish. Excel formulas written by `openpyxl` need
+a spreadsheet calculation engine to populate results. LibreOffice can provide
+PDF previews, but its rendering is not identical to Microsoft Office.
+
+## Repository layout
+
+```text
+pptx/
+  SKILL.md
+  scripts/
+  references/
+  assets/
+  examples/showcase/
+  tests/                 # Retained existing PPTX tests; optional.
+  build_showcase.py
+  build_tark_strategy.py
+  validate.py            # Retained showcase-specific utility.
+  research-report.md
+docx/
+  SKILL.md
+xlsx/
+  SKILL.md
+html/
+  SKILL.md
+  assets/starter.html     # Neutral standalone presentation foundation.
+```
+
+The original PowerPoint showcase is preserved in
+[`pptx/examples/showcase/`](pptx/examples/showcase/), with its source in
+[`pptx/build_showcase.py`](pptx/build_showcase.py).
+
+## Development
+
+The existing PowerPoint tests remain available without making them part of
+the generation workflow:
 
 ```bash
-hermes skills list
-hermes skills search powerpoint-fa
+.venv/bin/python -m pip install --index-url https://package-mirror.liara.ir/repository/pypi/simple/ '.[test]'
+.venv/bin/pytest -q
 ```
 
-## Use in Hermes
-
-The skill is available as a slash command:
-
-```text
-/powerpoint-fa Create a Persian 16:9 presentation explaining our product roadmap.
-```
-
-Or ask Hermes naturally:
-
-```text
-Use the powerpoint-fa skill to create a bilingual Persian-English pitch deck from this outline.
-```
-
-For an existing deck:
-
-```text
-/powerpoint-fa Inspect this PPTX for RTL, font, overflow, chart, and accessibility problems, then produce a corrected copy.
-```
-
-## Examples
-
-A working showcase deck (Persian, RTL, 16:9) built with this skill, based on the
-Persian Wikipedia article on the Asiatic cheetah (یوزپلنگ آسیایی). The source
-is `build_showcase.py` and the rendered slides are checked in under
-`examples/showcase/`; the finished `.pptx` is also included as a sample.
-
-Title slide (hero):
-
-![یوزپلنگ آسیایی — اسلاید عنوان](examples/showcase/01-title.png)
-
-Every slide doubles as a worked example of one of the skill's capabilities:
-
-| Slide | Use case |
-| ----- | -------- |
-| ![01](examples/showcase/01-title.png) | **Title / hero** — dark panel + framed image, RTL Persian title, mixed Persian–Latin runs, source hyperlink |
-| ![02](examples/showcase/02-conservation-status.png) | **Stat cards** — conservation-status numbers, Persian digits, semantic accent colors |
-| ![03](examples/showcase/03-taxonomy-table.png) | **RTL table** — explicit RTL column order, Latin scientific names as LTR runs |
-| ![04](examples/showcase/04-features-rtl.png) | **RTL card list** — accent strip behind text on the RTL-leading (right) side, mixed units |
-| ![05](examples/showcase/05-population-chart.png) | **Column chart** — chart fonts forced to Vazirmatn, highlighted "hope" bar, annotated takeaway |
-| ![06](examples/showcase/06-habitat.png) | **Image + alt text** — framed photo with caption and accessibility description |
-| ![07](examples/showcase/07-threats.png) | **Warning list** — color-coded cards (amber/red) with right-side accents |
-| ![08](examples/showcase/08-conservation-efforts.png) | **Positive list** — green-accented cards, speaker notes on every slide |
-| ![09](examples/showcase/09-sources.png) | **Sources & metadata** — hyperlink, feature badges, core properties |
-
-## Local development
-
-```bash
-cd /root/workspace/pptx-skill-fa
-.venv/bin/python -c "import pptx; print(pptx.__version__)"
-git status
-```
-
-The current skill entry point is:
-
-```text
-SKILL.md
-```
-
-The repository also contains the research and design rationale in:
-
-```text
-research-report.md
-```
-
-## Renderer and font requirements
-
-`python-pptx` does not render slides. For visual QA on Linux, install LibreOffice and Poppler (`soffice` and `pdftoppm`/`pdftocairo`). A Persian-capable font such as Vazirmatn, Noto Arabic/Persian, Sahel, or an organization-approved alternative must be installed on the rendering and target machines.
-
-LibreOffice rendering is useful for regression checks but is not proof of pixel-identical Microsoft PowerPoint output. The skill requires honest reporting when rendering or font verification is unavailable.
-
-## Scope
-
-Supported workflows include:
-
-- Persian, Farsi, Arabic-script, bilingual, and mixed RTL/LTR decks
-- new presentations and template-based decks
-- text, images, shapes, tables, charts, notes, hyperlinks, backgrounds, and metadata
-- structural read-back and semantic validation
-- Persian Unicode, ZWNJ/ZWJ, bidi, font, digit, table, and chart checks
-- rendered visual inspection when external renderers are available
-
-The project is currently at the initial skill-authoring stage. Helper scripts, reference files, fixtures, and automated tests will be added incrementally.
-
-## Methodology port (consulting-pptx-skill)
-
-The consulting workflow is ported from
-[`carnot-tech/consulting-pptx-skill`](https://github.com/carnot-tech/consulting-pptx-skill)
-(MIT) and RTL-mirrored for Persian decks:
-
-```bash
-.venv/bin/python scripts/pptx_new_fa.py --list
-.venv/bin/python scripts/pptx_new_fa.py --parts cover,map,axis,chart,decision,back --title "نام سند" -o mydeck.pptx
-.venv/bin/python scripts/check_deck_fa.py mydeck.pptx     # FAIL 0 to ship
-.venv/bin/python scripts/check_layout_fa.py mydeck.pptx   # geometry audit
-.venv/bin/python -m pytest -q
-```
-
-| Path | Content |
-|---|---|
-| `references/slide-rules-fa.md` | Rule canon (wins on conflict). Read before building. |
-| `references/archetype-catalog-fa.md` | Pattern catalog (idea book, not target). |
-| `references/ai-smell-fa.md` | Persian AI-tic lexicon + 30-second self-check. |
-| `references/content-review-fa.md` | Blind fresh-eye prompt + adopt/reject/hold table. |
-| `scripts/check_deck_fa.py` | Mechanical gate: titles, placeholders, counts, tables, RTL, AI-smell. |
-| `scripts/check_layout_fa.py` | Static geometry audit (no Node needed). |
-| `scripts/pptx_new_fa.py` | Pattern draft assembler. |
-| `scripts/fa_helpers.py` | Theme tokens + RTL primitives. |
-
-## Sources
-
-- Hermes skills documentation: https://hermes-agent.nousresearch.com/docs/user-guide/features/skills
-- Hermes work-with-skills guide: https://hermes-agent.nousresearch.com/docs/guides/work-with-skills
-- Hermes bundled PowerPoint skill: https://hermes-agent.nousresearch.com/docs/user-guide/skills/bundled/productivity/productivity-powerpoint
-- Agent Skills open standard: https://agentskills.io/
-- Anthropic Agent Skills overview: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview
-- Anthropic skill authoring best practices: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
-- python-pptx documentation: https://python-pptx.readthedocs.io/en/latest/
-- python-pptx repository: https://github.com/scanny/python-pptx
-- consulting-pptx-skill (methodology source, MIT): https://github.com/carnot-tech/consulting-pptx-skill
-- Microsoft PowerPoint accessibility guidance: https://support.microsoft.com/en-us/accessibility/powerpoint/make-your-powerpoint-presentations-accessible-to-people-with-disabilities
-
-## License
-
-MIT
-
-## Status
-
-Initial skill version: `0.1.0`
-
-Latest research report: `research-report.md`
-
-Repository: https://github.com/eledah/hermes-pptx-skill-fa
-
-## Security
-
-Review a skill before installing it. Skills may contain instructions and executable scripts. This repository currently ships only the Markdown skill entry point and project metadata; inspect future scripts before running them.
-
-## Note for contributors
-
-Keep `SKILL.md` concise and procedural. Put detailed API, RTL, OOXML, design, and testing material into directly referenced `references/` files as they are added. Keep references one level deep, use deterministic UTF-8 output, and verify all mutating operations by reading the resulting PPTX back.
-
-This project is independent of the bundled Hermes `powerpoint` skill; users may install either or both. `powerpoint-fa` is intended for Persian-first and RTL-sensitive work.
-
-## Current environment
-
-The development environment used for the initial version contains Python 3.11.15, `python-pptx 1.0.2`, pytest 9.1.1, lxml, Pillow, and XlsxWriter. LibreOffice was not installed during initial setup; `pdftoppm` was available.
-
-This repository is under active development and should be treated as an initial, research-backed skill rather than a finished production framework.
+This repository was expanded from `eledah/hermes-pptx-skill-fa`. Historical
+research and reference documents remain under `pptx/`; the current `SKILL.md`
+in each format folder defines its workflow.

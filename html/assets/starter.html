@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ارائهٔ فارسی</title>
+<style>
+:root {
+  --bg: #edf2f4; --surface: #fff; --ink: #20333e; --muted: #526674;
+  --accent: #176b65; --soft: #e5f3ef; --line: #cedbdc;
+  --canvas-width: 1440px; --canvas-height: 810px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); background: var(--bg); font-family: Vazirmatn, Tahoma, sans-serif; }
+/* Embed a licensed Persian font with @font-face here for portable typography. */
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; color: inherit; }
+button, .button { border: 1px solid var(--line); border-radius: 12px; padding: 9px 16px; background: var(--surface); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+h1, h2, h3, p { margin: 0; }
+p { line-height: 1.8; }
+a { color: var(--accent); }
+#toolbar { position: fixed; inset: 0 0 auto; height: 64px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-bottom: 1px solid var(--line); z-index: 5; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#stage { position: fixed; inset: 64px 0 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#canvas { flex: none; width: var(--canvas-width); height: var(--canvas-height); transform-origin: center; position: relative; }
+#cover, #deck { position: absolute; inset: 20px; border-radius: 24px; background: var(--surface); }
+#cover { padding: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.eyebrow { color: var(--accent); font-size: 20px; margin-block-end: 16px; }
+#cover h1 { font-size: 56px; line-height: 1.4; margin-block-end: 24px; }
+#cover p { font-size: 24px; }
+#contents, #slide-links { display: flex; flex-direction: column; gap: 12px; }
+#contents a { padding: 20px; border: 1px solid var(--line); border-radius: 16px; text-decoration: none; font-size: 24px; }
+#deck { display: grid; grid-template-columns: 240px 1fr; overflow: hidden; }
+#sidebar { padding: 24px 16px; border-inline-end: 1px solid var(--line); overflow: auto; }
+#sidebar h2 { font-size: 22px; margin-block-end: 24px; }
+#slide-links a { border-radius: 12px; padding: 14px; line-height: 1.6; text-decoration: none; }
+#slide-links a[aria-current="step"] { color: #fff; background: var(--accent); }
+.frame { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#slides { flex: 1; min-height: 0; }
+.slide { height: 100%; padding: 36px; display: flex; flex-direction: column; gap: 24px; overflow: auto; }
+.slide h2 { font-size: 36px; line-height: 1.5; }
+.slide h3 { font-size: 26px; }
+.slide p, .slide li { font-size: 23px; }
+.lead { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; flex: 1; }
+.card { border-radius: 20px; padding: 30px; background: var(--soft); display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+.card.strong { color: #fff; background: var(--accent); }
+.source { margin-block-start: auto; color: var(--muted); font-size: 16px !important; }
+.diagram { width: 100%; height: auto; margin-block: auto; }
+.diagram text { font-family: inherit; text-anchor: middle; direction: rtl; unicode-bidi: plaintext; fill: var(--ink); }
+.diagram .step { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+.diagram .connector { stroke: var(--accent); stroke-width: 3; fill: none; }
+#footer { min-height: 72px; padding: 14px 28px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#counter { color: var(--muted); }
+[role="tablist"] { display: flex; gap: 10px; }
+[role="tab"][aria-selected="true"] { background: var(--accent); color: #fff; }
+.tab-panel { padding: 30px; border-radius: 20px; background: var(--soft); flex: 1; }
+.tab-panel h3 { margin-block-end: 20px; }
+.tab-panel ul { padding-inline-start: 28px; line-height: 2; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+dialog { border: none; border-radius: 20px; padding: 32px; max-width: min(640px, 90vw); color: var(--ink); }
+dialog::backdrop { background: rgb(20 35 45 / .5); }
+dialog h2 { margin-block-end: 16px; }
+dialog form { margin-block-start: 24px; }
+body.present #toolbar, body.present #sidebar { display: none; }
+body.present #stage { inset: 0; }
+body.present #deck { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide:not([hidden]) { animation: reveal .18s ease; }
+  @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (max-width: 700px) {
+  #toolbar { position: static; height: auto; flex-wrap: wrap; }
+  #stage { position: static; display: block; overflow: visible; }
+  #canvas { width: 100%; height: auto; transform: none !important; }
+  #cover, #deck { position: static; border-radius: 0; }
+  #cover { display: flex; flex-direction: column; padding: 28px 20px; gap: 28px; align-items: stretch; }
+  #cover h1 { font-size: 34px; }
+  #cover p, #contents a { font-size: 20px; }
+  #deck { display: block; }
+  #sidebar { display: none; }
+  .slide { height: auto; min-height: 65vh; padding: 28px 20px; }
+  .slide h2 { font-size: 28px; }
+  .slide p, .slide li { font-size: 19px; }
+  .cards { grid-template-columns: 1fr; }
+  #footer { flex-wrap: wrap; padding: 16px; }
+  body.present #stage { position: static; }
+}
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #toolbar, #cover, #sidebar, #footer, dialog, .screen-only, [role="tablist"] { display: none !important; }
+  #stage, #canvas, #deck, #slides, .frame { position: static !important; display: block !important; width: auto; height: auto; overflow: visible; transform: none !important; border: 0; }
+  .slide, .slide[hidden] { display: flex !important; height: auto; min-height: 175mm; padding: 8mm; overflow: visible; break-after: page; }
+  .slide:last-child { break-after: auto; }
+  .slide h2 { font-size: 24pt; }
+  .slide p, .slide li { font-size: 15pt; }
+  .tab-panel, .tab-panel[hidden] { display: block !important; margin-block-end: 8mm; break-inside: avoid; }
+  .card { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header id="toolbar">
+  <strong>ارائهٔ فارسی</strong>
+  <nav class="actions" aria-label="ابزارهای ارائه">
+    <button type="button" data-contents>فهرست</button>
+    <button type="button" id="presentation" aria-pressed="false">حالت ارائه</button>
+    <button type="button" id="print">چاپ</button>
+  </nav>
+</header>
+<main id="stage">
+  <div id="canvas">
+    <section id="cover" aria-labelledby="cover-title">
+      <div>
+        <p class="eyebrow">ارائهٔ تعاملی</p>
+        <h1 id="cover-title">از مسئله تا اقدام</h1>
+        <p>یک مسیر روشن برای توضیح مسئله، بررسی شواهد و انتخاب گام بعدی.</p>
+      </div>
+      <nav id="contents" aria-label="فهرست اسلایدها"></nav>
+    </section>
+    <div id="deck" hidden>
+      <aside id="sidebar">
+        <h2>فهرست</h2>
+        <nav id="slide-links" aria-label="ناوبری اسلایدها"></nav>
+      </aside>
+      <div class="frame">
+        <div id="slides">
+          <section class="slide" id="overview" aria-labelledby="overview-title" hidden>
+            <h2 id="overview-title" tabindex="-1">ابتدا مسئله را روشن کنیم</h2>
+            <p class="lead">هدف مشترک، انتخاب‌های بعدی را قابل توضیح می‌کند.</p>
+            <div class="cards">
+              <div class="card strong"><h3>پرسش اصلی</h3><p>چه چیزی باید تغییر کند و چرا اکنون؟</p></div>
+              <div class="card"><h3>شواهد لازم</h3><p>وضعیت فعلی، محدودیت‌ها و معیار موفقیت را مشخص کنیم.</p></div>
+            </div>
+            <p class="source">این محتوای نمونه را با شواهد و منابع واقعی جایگزین کنید.</p>
+          </section>
+          <section class="slide" id="process" aria-labelledby="process-title" hidden>
+            <h2 id="process-title" tabindex="-1">از پرسش به تصمیم برسیم</h2>
+            <p class="lead">این مسیر مفهومی از راست به چپ خوانده می‌شود؛ جهت متن و پیکان‌ها جداگانه تنظیم شده‌اند.</p>
+            <svg class="diagram" viewBox="0 0 1000 400" role="img" aria-labelledby="process-svg-title process-svg-desc">
+              <title id="process-svg-title">مسیر سه‌مرحله‌ای از پرسش به تصمیم</title>
+              <desc id="process-svg-desc">در سمت راست پرسش، در میانه شواهد، و در سمت چپ تصمیم قرار دارد. پیکان‌ها مراحل را از راست به چپ به هم وصل می‌کنند.</desc>
+              <defs>
+                <marker id="process-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 Z" fill="var(--accent)"/>
+                </marker>
+              </defs>
+              <path class="connector" d="M730 200 H650" marker-end="url(#process-arrow)"/>
+              <path class="connector" d="M370 200 H290" marker-end="url(#process-arrow)"/>
+              <rect class="step" x="740" y="110" width="240" height="180" rx="24"/>
+              <rect class="step" x="380" y="110" width="240" height="180" rx="24"/>
+              <rect class="step" x="20" y="110" width="240" height="180" rx="24"/>
+              <text x="860" y="180" font-size="30">۱. پرسش</text>
+              <text x="860" y="230" font-size="23">چه چیزی مهم است؟</text>
+              <text x="500" y="180" font-size="30">۲. شواهد</text>
+              <text x="500" y="230" font-size="23">چه می‌دانیم؟</text>
+              <text x="140" y="180" font-size="30">۳. تصمیم</text>
+              <text x="140" y="230" font-size="23">چه باید کرد؟</text>
+            </svg>
+            <p class="source">این نمودار مفهومی است و دادهٔ آماری یا ترتیب الزامی برای همهٔ ارائه‌ها نیست.</p>
+          </section>
+          <section class="slide" id="action" aria-labelledby="action-title" hidden>
+            <h2 id="action-title" tabindex="-1">گام بعدی را مشخص کنیم</h2>
+            <div role="tablist" aria-label="جزئیات اقدام">
+              <button type="button" id="tab-plan" role="tab" aria-selected="true" aria-controls="panel-plan" tabindex="0">برنامه</button>
+              <button type="button" id="tab-measure" role="tab" aria-selected="false" aria-controls="panel-measure" tabindex="-1">سنجش</button>
+            </div>
+            <div class="tab-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" tabindex="0">
+              <h3>برنامهٔ کوتاه و روشن</h3>
+              <ul><li>یک اقدام مشخص انتخاب کنیم.</li><li>مسئول و زمان انجام را تعیین کنیم.</li></ul>
+            </div>
+            <div class="tab-panel" id="panel-measure" role="tabpanel" aria-labelledby="tab-measure" tabindex="0" hidden>
+              <h3>معیار نتیجه</h3>
+              <p>پیش از اجرا، معیار موفقیت و زمان بازبینی را مشخص کنیم.</p>
+            </div>
+            <button class="screen-only" type="button" id="help">راهنمای استفاده</button>
+          </section>
+        </div>
+        <footer id="footer">
+          <button type="button" id="previous">→ قبلی</button>
+          <span id="counter"></span>
+          <button type="button" id="next">بعدی ←</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+</main>
+<p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <h2 id="help-title">راهنمای استفاده</h2>
+  <p>برای رفتن به اسلاید بعدی از پیکان چپ و برای بازگشت از پیکان راست استفاده کنید. کلید <bdi dir="ltr">P</bdi> حالت ارائه را تغییر می‌دهد.</p>
+  <form method="dialog"><button autofocus>بستن</button></form>
+</dialog>
+<script>
+'use strict';
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('canvas');
+const cover = document.getElementById('cover');
+const deck = document.getElementById('deck');
+const slides = [...document.querySelectorAll('#slides > .slide')];
+const number = new Intl.NumberFormat('fa-IR');
+const dialog = document.getElementById('help-dialog');
+const previous = document.getElementById('previous');
+const next = document.getElementById('next');
+let current = -1;
+
+// Slide elements are the single source for order, labels, links, and counters.
+for (const slide of slides) {
+  for (const target of ['contents', 'slide-links']) {
+    const link = document.createElement('a');
+    link.href = '#' + slide.id;
+    link.textContent = slide.querySelector('h2').textContent;
+    link.dataset.slide = slide.id;
+    document.getElementById(target).append(link);
+  }
+}
+function fit() {
+  canvas.style.transform = matchMedia('(max-width: 700px)').matches ? 'none'
+    : `scale(${Math.min(stage.clientWidth / 1440, stage.clientHeight / 810)})`;
+}
+function show(id, focus = false) {
+  const index = slides.findIndex(slide => slide.id === id);
+  // Unknown fragments safely show contents; never select arbitrary elements.
+  current = index;
+  const toCover = index < 0;
+  // Move focus before hiding its current slide or view.
+  const active = document.activeElement;
+  if ((cover.contains(active) && !toCover) || (deck.contains(active) &&
+      (toCover || active.closest('.slide') !== null))) {
+    document.querySelector('[data-contents]').focus({ preventScroll: true });
+  }
+  cover.hidden = !toCover;
+  deck.hidden = toCover;
+  slides.forEach((slide, i) => { slide.hidden = i !== index; });
+  document.querySelectorAll('[data-slide]').forEach(link => {
+    if (link.dataset.slide === id && !toCover) link.setAttribute('aria-current', 'step');
+    else link.removeAttribute('aria-current');
+  });
+  previous.disabled = toCover;
+  previous.textContent = index === 0 ? '→ فهرست' : '→ قبلی';
+  next.disabled = index === slides.length - 1;
+  const label = toCover ? 'فهرست' : slides[index].querySelector('h2').textContent;
+  document.getElementById('counter').textContent = toCover ? ''
+    : `${number.format(index + 1)} / ${number.format(slides.length)}`;
+  document.getElementById('announcement').textContent = label;
+  if (focus) {
+    const heading = toCover ? document.getElementById('cover-title') : slides[index].querySelector('h2');
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }
+  document.querySelector('#slide-links [aria-current]')?.scrollIntoView({ block: 'nearest' });
+  fit();
+}
+function go(id) {
+  if (id !== 'contents' && !slides.some(slide => slide.id === id)) return;
+  // Setting the fragment works for file URLs and preserves browser history.
+  if (location.hash === '#' + id) show(id, true);
+  else location.hash = id;
+}
+function advance(delta) {
+  const target = current + delta;
+  if (target < 0) go('contents');
+  else if (target < slides.length) go(slides[target].id);
+}
+function togglePresentation() {
+  const enabled = document.body.classList.toggle('present');
+  document.getElementById('presentation').setAttribute('aria-pressed', String(enabled));
+  if (enabled) {
+    const heading = current < 0 ? document.getElementById('cover-title') : slides[current].querySelector('h2');
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  } else document.getElementById('presentation').focus({ preventScroll: true });
+  requestAnimationFrame(fit);
+}
+document.querySelectorAll('[data-contents]').forEach(button => button.addEventListener('click', () => go('contents')));
+previous.addEventListener('click', () => advance(-1));
+next.addEventListener('click', () => advance(1));
+document.getElementById('presentation').addEventListener('click', togglePresentation);
+document.getElementById('print').addEventListener('click', () => window.print());
+document.getElementById('help').addEventListener('click', () => dialog.showModal());
+
+for (const list of document.querySelectorAll('[role="tablist"]')) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  function select(tab, focus = false) {
+    tabs.forEach(item => {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+    });
+    if (focus) tab.focus();
+  }
+  list.addEventListener('click', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tabs.includes(tab)) select(tab);
+  });
+  list.addEventListener('keydown', event => {
+    const index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let target;
+    // Tab order follows the visual RTL direction.
+    if (event.key === 'ArrowLeft') target = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowRight') target = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') target = 0;
+    else if (event.key === 'End') target = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    select(tabs[target], true);
+  });
+}
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || dialog.open) return;
+  if (event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  const ownsSpace = event.target.closest('button, a, [role="tab"], summary');
+  if (event.key === 'ArrowLeft' || event.key === 'PageDown' || (event.key === ' ' && !ownsSpace)) advance(1);
+  else if (event.key === 'ArrowRight' || event.key === 'PageUp') advance(-1);
+  else if (event.key === 'Home') { if (slides.length) go(slides[0].id); }
+  else if (event.key === 'End') { if (slides.length) go(slides[slides.length - 1].id); }
+  else if (event.key.toLowerCase() === 'p') togglePresentation();
+  else if (event.key === 'Escape') {
+    if (document.body.classList.contains('present')) togglePresentation();
+    else go('contents');
+  } else return;
+  event.preventDefault();
+});
+window.addEventListener('resize', fit);
+window.addEventListener('hashchange', () => show(location.hash.slice(1), true));
+show(location.hash.slice(1));
+</script>
+</body>
+</html>

@@ -6,14 +6,15 @@ __pycache__/
 render/
 artifacts/
 *.pptx
+*.docx
+*.xlsx
 *.pdf
 *.png
 .env
 .env.*
 !.env.example
-# The showcase examples are tracked on purpose (README embeds the rendered
-# slides and the .pptx as a working sample).
-!examples/
-!examples/**
+# Keep the PowerPoint showcase slides and editable sample in version control.
+!pptx/examples/
+!pptx/examples/**
 reports/_working/
 reports/_raw/

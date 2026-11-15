@@ -1,6 +1,6 @@
 ---
-name: powerpoint-fa
-description: Create Persian RTL .pptx decks with python-pptx.
+name: pptx
+description: Create, read, extract, analyze, and edit Persian-first PowerPoint (.pptx) decks with python-pptx. Use when PowerPoint files are inputs or outputs, including text and notes extraction, supplied-deck edits, templates, charts, tables, and Persian or bilingual RTL/LTR presentations.
 version: 0.1.0
 author: Eledah (eledah), Hermes Agent
 license: MIT
@@ -16,7 +16,9 @@ metadata:
 Create, inspect, edit, and verify Persian-first PowerPoint presentations with
 `python-pptx`. Use this skill for Persian, bilingual, or RTL `.pptx` work. It
 supports a portable public-API workflow and clearly isolates renderer- and
-OOXML-dependent behavior.
+OOXML-dependent behavior. Resolve scripts, references, and assets relative to
+this skill directory. Run bundled builders from this directory. Work directly;
+a second agent and mechanical checker pipeline are not required.
 
 This is a `.pptx` skill, not a legacy `.ppt` skill. Convert legacy files before
 working on them. Do not claim that a deck is visually correct without rendering
@@ -48,12 +50,16 @@ command -v pdftoppm || command -v pdftocairo || true
 ```
 
 If `python-pptx` is unavailable, create or use a project virtual environment
-and install it. Pin the tested version when reproducibility matters:
+and install it. Use the Liara Python mirror at
+`https://package-mirror.liara.ir/repository/pypi/` for all Python package
+installations, including extra libraries. Its pip index endpoint is the
+mirror's `simple/` path. Do not silently fall back to another index or disable
+TLS verification if it is unavailable. Pin versions for reproducibility:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/pip install python-pptx==1.0.2
+.venv/bin/python -m pip install --index-url https://package-mirror.liara.ir/repository/pypi/simple/ --upgrade pip
+.venv/bin/python -m pip install --index-url https://package-mirror.liara.ir/repository/pypi/simple/ python-pptx==1.0.2
 ```
 
 LibreOffice and Poppler are optional but required for the strongest visual QA
@@ -85,7 +91,13 @@ run.font.size = Pt(30)
 run.font.bold = True
 run.font.language_id = MSO_LANGUAGE_ID.FARSI
 run.font.color.rgb = RGBColor(0x15, 0x23, 0x2F)
-set_persian_font(run, "Vazirmatn")  # sets latin + ea + cs so Persian truly renders
+# Use the set_persian_font helper defined immediately below before saving.
+# Alternatively, import it from this skill's scripts/fa_helpers.py.
+from pptx.oxml.ns import qn
+for tag in ('a:ea', 'a:cs'):
+    element = run._r.get_or_add_rPr().makeelement(qn(tag), {})
+    element.set('typeface', 'Vazirmatn')
+    run._r.get_or_add_rPr().append(element)
 prs.save("deck.pptx")
 ```
 
@@ -136,15 +148,34 @@ Before implementation, record:
 Do not begin with arbitrary shapes. Start from the audience message and choose
 a layout that supports it.
 
-Follow Define-before-Produce (canon: `references/slide-rules-fa.md` §0):
-storyline first (one line per future slide, reading as one speech), then
-pattern choice per line from `references/archetype-catalog-fa.md` (patterns
-are an idea book, never a target — discard on misfit), then fact/format
-check, AI-tic pass (`references/ai-smell-fa.md`), and blind fresh-eye
-review (`references/content-review-fa.md`). For drafts, assemble with
+Define the storyline first (one line per future slide, reading as one speech),
+then choose suitable patterns from `references/archetype-catalog-fa.md`.
+Patterns are an idea book, never a target; discard them when they do not fit.
+Use `references/slide-rules-fa.md` for design guidance and
+`references/ai-smell-fa.md` for natural Persian wording. For drafts, assemble with
 `python3 scripts/pptx_new_fa.py --parts cover,map,axis,chart,decision,back
 --title "نام سند" -o mydeck.pptx` (`--list` shows pattern IDs), then replace
 every placeholder with the real storyline — zero placeholders survive.
+
+### Inspect supplied decks before editing
+
+Work from a copy. Map the slide order and representative content before making
+changes: layouts, placeholders, theme fonts/colors, slide dimensions, notes,
+tables, and chart data/relationships. When a preview is available, use it to
+understand the template's composition, not as a mandatory checker gate.
+Existing template conventions take precedence over defaults for new decks.
+
+Choose the smallest edit that fulfills the request. Prefer targeted `run.text`
+changes when preserving inline formatting; assigning `text_frame.text` replaces
+paragraph/run structure and can discard styling. A phrase may span runs, so
+locate it without flattening unrelated content. Retain existing placeholders
+and inheritance unless the requested design requires replacing them.
+
+Do not duplicate a chart-bearing slide by copying only its shape XML: charts,
+embedded workbooks, and other parts have relationships that may remain shared
+or break. Establish whether a duplicated object must be independent before
+editing its data. Disclose preservation limits rather than blindly rebuilding
+unsupported slide content. Retain supplied citations and source notes.
 
 ### 2. Design the visual system
 
@@ -221,7 +252,7 @@ Use `slide.notes_slide.notes_text_frame` for speaking cues, source details,
 alt-text drafts, and content that should not clutter the slide. Add meaningful
 alt text and titles where the target PowerPoint/OOXML workflow supports them.
 
-### 6. Validate structurally
+### 6. Save and deliver
 
 After every create or edit operation, save to a new output path when possible
 and reopen it with `Presentation(output_path)`. Check:
@@ -235,11 +266,9 @@ and reopen it with `Presentation(output_path)`. Check:
 - image paths, hyperlinks, and metadata;
 - no empty required placeholders or missing text frames.
 
-If a repository-provided validator is available, run it and treat errors as
-blockers. Otherwise write a small deterministic read-back check with
-`python-pptx` rather than trusting that `prs.save()` succeeded.
-
-Mandatory gate — mechanical check FAIL 0 before delivery:
+Do not build a new test or validator pipeline for ordinary deck generation.
+Existing diagnostic tools are available when requested or when investigating a
+specific problem; they are not mandatory delivery gates:
 
 ```bash
 python3 scripts/check_deck_fa.py deck.pptx        # titles, placeholders,
@@ -255,7 +284,7 @@ to static `python-pptx` geometry with no extra dependencies. Large
 bullets in run text are FAIL (use `buChar` via `set_bullet()` in
 `scripts/fa_helpers.py`, `buNone` for single-statement blocks).
 
-### 7. Render and inspect visually
+### 7. Optional rendered preview
 
 When `soffice` and Poppler are available:
 
@@ -269,16 +298,11 @@ Review every rendered slide with `vision_analyze` when available. Look for
 clipped or overlapping objects, incorrect RTL order, broken shaping or marks,
 font substitution, bad line breaks, unreadable contrast, dense text, chart
 labels, table columns, and inconsistent margins. When rendering tools are
-missing, report that limitation and complete structural validation instead;
-do not claim visual verification.
+missing, report that limitation; do not claim visual verification.
 
-Then run the blind fresh-eye review (`references/content-review-fa.md`):
-a second agent with the method hidden reads the deck file, findings go into
-an adopt/reject/hold triage table, adopted fixes land, and both mechanical
-checks re-run. One rally = mechanical → eye-QA → fresh-eye → fixes →
-re-check. **Stop after 1 rally, show product + table, and ask before rally
-2. Never self-run rally 2+ unasked.** Agree scope up front: speed
-(mechanical + self-eye only) / standard (1 rally) / quality (N rallies).
+Do not launch a second agent or repeat review cycles unless the user requests
+that workflow. Deliver the editable PPTX with a short note about fonts,
+rendering actually performed, and any unsupported features.
 
 ## Capability Boundaries
 
@@ -288,7 +312,9 @@ and core properties. It does not provide complete public APIs for paragraph
 bidi, Kashida, OpenType shaping, arbitrary theme/master XML, comments,
 animations, transitions, SmartArt, slide deletion/reordering/duplication, or
 cross-presentation slide copying. Some operations require narrowly scoped
-OOXML edits and post-save tests. Chart updates generally replace the dataset;
+OOXML edits. For preservation-sensitive changes, inspect the affected structure
+and relationships after saving and disclose uncertainty; this is not a routine
+test-suite requirement. Chart updates generally replace the dataset;
 they are not cell-level workbook edits.
 
 Unsupported Open XML parts may survive a load/save round trip, but preservation
@@ -307,7 +333,6 @@ not pixel-identical to Microsoft PowerPoint.
   `a:cs` typefaces explicitly on the run's `rPr` so Persian actually renders in
   the chosen font (e.g. Vazirmatn), not just the Latin/digits:
 - RTL text does not automatically mirror geometry, tables, or charts. For RTL decks, sequence/step blocks (1,2,3,4 / مرحله ۱ تا ۴) must be laid out RIGHT-to-LEFT: the first item goes at the highest x (right side), then decreasing. Placing them left-to-right (x ascending) reverses the reading order for a Persian audience. Mirror any numbered cards, timeline, or process steps explicitly.
-- RTL text does not automatically mirror geometry, tables, or charts.
 - Do not assume Persian bullets, indents, chart axes, or legends behave like
   ordinary textboxes; test each object type.
 - LibreOffice ignores the `a:tblPr` `rtl="1"` attribute when rendering tables,
@@ -329,38 +354,38 @@ not pixel-identical to Microsoft PowerPoint.
   (e.g. y < ~7.06" on a 7.5" slide) — the last item silently collides with the
   footer otherwise.
 - Do not use arbitrary XML patches. Keep them namespace-qualified, minimal,
-  version-aware, and covered by regression fixtures.
-- Do not copy slides between decks by cloning XML without relationship tests.
+  and version-aware. Inspect affected parts and relationships when preservation
+  matters; ordinary generation does not require a new test/checker pipeline.
+- Do not copy slides between decks by cloning XML without understanding and
+  preserving their relationships.
 - Do not trust an outline check as a substitute for rendered visual review.
 - Do not silently normalize identifiers, URLs, code, or user-provided tokens.
 - Do not claim PowerPoint-equivalent output from a successful LibreOffice render.
 
-## Verification
+## Delivery
 
-A production-ready deck has:
-
-1. a documented audience, message, language, font, digit, and renderer contract;
-2. a successful package save/reopen round trip;
-3. passing semantic, Unicode, RTL XML, font, table, and chart checks;
-4. a meaningful title and intended reading order on every slide;
-5. contrast and non-color-cue checks;
-6. rendered inspection of every slide when a renderer is available;
-7. an honest final report listing renderer, installed fonts, warnings, and
-   unsupported features.
+Provide the editable `.pptx` at an explicit output path. Use meaningful titles,
+intentional RTL reading order, readable contrast, and the agreed language/font
+policy throughout. Summarize any font substitutions or unsupported features,
+and distinguish a generated file from a visually reviewed one. No mandatory
+test suite, checker run, or delegated review is required.
 
 For detailed API, RTL, design, OOXML, schema, and visual-QA material, use the
 reference files shipped alongside this skill and load only the one needed
 for the current task:
 
-- `references/slide-rules-fa.md` — rule canon (wins on conflict; RTL mirror
+This skill's direct-generation workflow takes precedence over mandatory
+checker gates or delegated review cycles described in historical references.
+
+- `references/slide-rules-fa.md` — design guidance (RTL mirror
   of `consulting-pptx-skill` slide-rules). **Read before building.**
 - `references/archetype-catalog-fa.md` — pattern catalog (idea book).
   Read when choosing the showing-how per storyline line.
 - `references/ai-smell-fa.md` — Persian AI-tic lexicon + 30-second
   self-check. Read at wording polish.
 - `references/content-review-fa.md` — blind fresh-eye prompt + triage
-  table. Read after mechanical FAIL 0, before delivery.
-- `scripts/check_deck_fa.py` — mechanical gate (stdlib + python-pptx).
+  table. Use only when a separate review is requested.
+- `scripts/check_deck_fa.py` — optional diagnostics (stdlib + python-pptx).
 - `scripts/check_layout_fa.py` — static geometry audit (no Node needed).
 - `scripts/pptx_new_fa.py` — pattern draft assembler (`--list`).
 - `scripts/fa_helpers.py` — theme tokens + RTL primitives
